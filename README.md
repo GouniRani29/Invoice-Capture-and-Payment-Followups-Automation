@@ -191,13 +191,6 @@ Through this project, I gained practical experience in:
 - Managing structured invoice and payment data.
 - Designing automated business solutions.
 
-## Acknowledgements
-
-I would like to express my sincere gratitude to **Innomatics Research Labs** for providing a valuable learning environment and hands-on experience.
-
-Special thanks to my mentor **Sai Manoj** for his continuous guidance and support.
-
-I am also grateful to **Kanav Bansal, CTO**, for the inspiration and opportunity to learn through practical projects.
 
 ---
 
