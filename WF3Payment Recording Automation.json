@@ -1,0 +1,768 @@
+{
+  "name": "WF3Payment Recording Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Payment Form",
+        "formDescription": "Submit your payment details to update your invoice",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Invoice Number"
+            },
+            {
+              "fieldLabel": "Customer Name"
+            },
+            {
+              "fieldLabel": "Payment Amount",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Payment Date",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Payment Reference(ID)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "33ab1c32-70f7-4848-ab06-d2f58017bc7f",
+      "name": "Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a9a7b9d5-a317-4669-97f8-c628bb81bcd9"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Invoice_Number",
+              "lookupValue": "={{ $json[\"Invoice Number\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2d4dbd2-bca1-4f24-a045-d2d7718e6914",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2e265b9f-f0ca-4277-b1a1-0c1714e2c4ea",
+              "leftValue": "={{ Number($node[\"Form Trigger\"].json[\"Payment Amount\"]) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "8ec90676-5348-4b2d-bbe5-360102cfdb6f",
+              "leftValue": "={{ Number($('Form Trigger').first().json[\"Payment Amount\"]) }}",
+              "rightValue": "={{ Number($json.Balance) }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3deb2272-7806-4d0d-8e03-225fd7b7ba61",
+      "name": "IF_Validate_Payment",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2054659166,
+          "mode": "list",
+          "cachedResultName": "Payments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=2054659166"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Payment_Reference",
+              "lookupValue": "={{ $('Form Trigger').first().json[\"Payment Reference(ID)\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "228a8d56-bce1-47fb-af89-75dfd1d8d70c",
+      "name": "Get row(s) in sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a99e499c-4fab-4e18-95d2-b80137695c77",
+              "leftValue": "={{ $json.Payment_Reference || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7fc97a1b-ff5c-4f39-807b-68be39a512e8",
+      "name": "IF_Check_Duplicate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2054659166,
+          "mode": "list",
+          "cachedResultName": "Payments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=2054659166"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Payment_ID": "={{ $execution.id }}",
+            "Invoice_Number": "={{ $('Form Trigger').first().json[\"Invoice Number\"] }}",
+            "Amount": "={{ Number($('Form Trigger').first().json[\"Payment Amount\"]) }}",
+            "Payment_Date": "={{ $('Form Trigger').first().json[\"Payment Date\"] }}",
+            "Payment_Reference": "={{ $('Form Trigger').first().json[\"Payment Reference(ID)\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Payment_ID",
+              "displayName": "Payment_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Date",
+              "displayName": "Payment_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Reference",
+              "displayName": "Payment_Reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "128c5853-4767-42b5-8d5c-1f49b6e0f033",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2054659166,
+          "mode": "list",
+          "cachedResultName": "Payments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=2054659166"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Invoice_Number",
+              "lookupValue": "={{ $('Form Trigger').first().json[\"Invoice Number\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2d4284b6-f1d8-4e6b-af3f-fc1543017e8f",
+      "name": "Get_All_Payments_For_Invoice",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        -128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all payment records\nconst payments = $input.all();\n\n// Calculate total amount paid\nconst totalPaid = payments.reduce((sum, item) => {\n  return sum + Number(item.json.Amount || 0);\n}, 0);\n\n// Get original invoice details\nconst invoice = $('Get row(s) in sheet').first().json;\n\nconst invoiceAmount = Number(invoice.Invoice_Amount || 0);\n\n// Calculate remaining balance\nconst balance = Math.max(invoiceAmount - totalPaid, 0);\n\n// Determine payment status\nlet status;\n\nif (balance === 0) {\n  status = 'Paid';\n} else if (totalPaid > 0) {\n  status = 'Partially Paid';\n} else {\n  status = 'Unpaid';\n}\n\n// Return payment summary\nreturn [\n  {\n    json: {\n      Invoice_Number: invoice.Invoice_Number,\n      Invoice_Amount: invoiceAmount,\n      Amount_Paid: totalPaid,\n      Balance: balance,\n      Status: status\n    }\n  }\n];"
+      },
+      "id": "50961c51-a988-45fc-a850-8f932e729d0d",
+      "name": "Calculate_Payment_Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $json.Invoice_Number }}",
+            "Amount_Paid": "={{ $json.Amount_Paid }}",
+            "Balance": "={{ $json.Balance }}",
+            "Status": "={{ $json.Status }}"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        -128
+      ],
+      "id": "5a2e60b7-2a3a-4867-976a-c2cfb5a68864",
+      "name": "Update Invoice Ledger",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "754e08b2-524e-4e3a-b77a-80d50244b8c1",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Paid",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -128
+      ],
+      "id": "7b80ccf3-b1d5-4eb0-8b15-1023c04c0c5e",
+      "name": "IF_Check_Payment_Status"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet').first().json.Customer_Email }}",
+        "subject": "=Payment Completed - {{ $json.Invoice_Number }}",
+        "message": "=Dear Customer,  We are pleased to confirm that your invoice payment has been recorded successfully.  Invoice Number: {{ $json.Invoice_Number }} Invoice Amount: ₹{{ $json.Invoice_Amount }} Amount Paid: ₹{{ $json.Amount_Paid }} Remaining Balance: ₹{{ $json.Balance }}  Thank you for your payment.  Regards, Accounts Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        -224
+      ],
+      "id": "6635b498-a90c-493f-ad5e-d0df7137aa92",
+      "name": "Gmail_Full_Payment_Confirmation",
+      "webhookId": "f7f16fdf-464a-469c-8167-081cbf05b7a5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "IF_Validate_Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF_Validate_Payment": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "IF_Check_Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF_Check_Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Get_All_Payments_For_Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_All_Payments_For_Invoice": {
+      "main": [
+        [
+          {
+            "node": "Calculate_Payment_Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate_Payment_Summary": {
+      "main": [
+        [
+          {
+            "node": "Update Invoice Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Invoice Ledger": {
+      "main": [
+        [
+          {
+            "node": "IF_Check_Payment_Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF_Check_Payment_Status": {
+      "main": [
+        [
+          {
+            "node": "Gmail_Full_Payment_Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "c3687bbe-fb58-459f-9626-cfb33886c30f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7efc883deeab287b8dabd80ce545b16494c201222df7a0ef6242aaf350f7f554"
+  },
+  "nodeGroups": [
+    {
+      "id": "21d58733-9027-4def-afc5-fabe94610ea9",
+      "name": "Validate payment",
+      "nodeIds": [
+        "d2d4dbd2-bca1-4f24-a045-d2d7718e6914",
+        "3deb2272-7806-4d0d-8e03-225fd7b7ba61"
+      ],
+      "description": "Looks up the invoice and checks the amount is positive and not more than the open balance"
+    },
+    {
+      "id": "e09121c2-bb03-47af-847a-c264b25a7d89",
+      "name": "Record new payment",
+      "nodeIds": [
+        "228a8d56-bce1-47fb-af89-75dfd1d8d70c",
+        "7fc97a1b-ff5c-4f39-807b-68be39a512e8",
+        "128c5853-4767-42b5-8d5c-1f49b6e0f033"
+      ],
+      "description": "Skips payments whose reference already exists, otherwise adds the payment to the Payments sheet"
+    },
+    {
+      "id": "37e26ca9-b135-4e6f-89eb-3943d9842350",
+      "name": "Summarize invoice balance",
+      "nodeIds": [
+        "2d4284b6-f1d8-4e6b-af3f-fc1543017e8f",
+        "50961c51-a988-45fc-a850-8f932e729d0d"
+      ],
+      "description": "Totals every payment on the invoice and works out the remaining balance and paid status"
+    }
+  ],
+  "id": "g8UrLo8ZP8K2fT7p",
+  "tags": []
+}

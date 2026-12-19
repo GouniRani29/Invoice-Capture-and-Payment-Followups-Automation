@@ -1,0 +1,673 @@
+{
+  "name": "WF1_Invoice_Captur",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1NF9fSzQfRTzMSUyrqPVwCBOkocGK9Xk0",
+          "mode": "list",
+          "cachedResultName": "invoices1",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1NF9fSzQfRTzMSUyrqPVwCBOkocGK9Xk0"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "id": "80a6fca6-7bec-4dce-9aa1-525ccb5af02c",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "0AbpXU6JFYMjmC7y",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "50ebbd20-9792-4d81-9bc5-c7ee1412ee6e",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "0AbpXU6JFYMjmC7y",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {
+          "keepSource": "binary"
+        }
+      },
+      "id": "9808363b-ced6-42db-96b2-c7bbc0d48120",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "afee8004-3970-4e2b-8888-b1b038f47b5f",
+              "leftValue": "={{ ($json.text || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d905ec0-959f-41de-9e4b-284b727f455e",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 2.5 Flash"
+        },
+        "text": "Read this scanned invoice PDF carefully using OCR.\n\nExtract:\n- Invoice number\n- Invoice date\n- Customer name\n- Customer email\n- Customer phone\n- Payment terms\n- Due date\n- Subtotal\n- GST\n- Total invoice amount\n\nDo not guess or invent missing information.\nPreserve numbers and dates accurately.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "45a52b10-ecc8-4be5-b627-3c411b013043",
+      "name": "5B - Analyze Scanned PDF",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        -176
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8tu9QiZz1Hnh5tB5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "179f4e11-2655-40ba-b465-b33a279e2f67",
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "57b02fe8-f50f-43a3-a1ef-343c626714c6",
+      "name": "5B — Scanned PDF Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "manual",
+        "inputSchema": "\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"invoice_number\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"customer_name\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"customer_email\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"customer_phone\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"invoice_date\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"due_date\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"payment_terms\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"invoice_amount\": {\n      \"type\": [\"number\", \"null\"]\n    }\n  },\n  \"required\": [\n    \"invoice_number\",\n    \"customer_name\",\n    \"customer_email\",\n    \"customer_phone\",\n    \"invoice_date\",\n    \"due_date\",\n    \"payment_terms\",\n    \"invoice_amount\"\n  ]\n}\n",
+        "options": {}
+      },
+      "id": "ae78705f-fcfc-4ebe-ba58-772aa7cfaa31",
+      "name": "Information Extractor",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "be95b544-a137-4e33-b0d7-120a3752f766",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "81XuadxpubMKbPdX",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst raw = $input.item.json;\nconst data = raw.output || raw;\n\nfunction normalizeDate(value) {\n  if (!value) return null;\n\n  const str = String(value).trim();\n\n  // YYYY-MM-DD\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(str)) {\n    return str;\n  }\n\n  // DD-MM-YYYY or DD/MM/YYYY\n  let match = str.match(/^(\\d{2})[-/](\\d{2})[-/](\\d{4})$/);\n\n  if (match) {\n    return `${match[3]}-${match[2]}-${match[1]}`;\n  }\n\n  // DD-MMM-YYYY, e.g. 18-Dec-2026\n  match = str.match(/^(\\d{1,2})[-\\s]([A-Za-z]{3,})[-\\s](\\d{4})$/);\n\n  if (match) {\n    const months = {\n      jan: \"01\", feb: \"02\", mar: \"03\",\n      apr: \"04\", may: \"05\", jun: \"06\",\n      jul: \"07\", aug: \"08\", sep: \"09\",\n      oct: \"10\", nov: \"11\", dec: \"12\"\n    };\n\n    const month = months[match[2].toLowerCase().slice(0, 3)];\n\n    if (month) {\n      return `${match[3]}-${month}-${match[1].padStart(2, \"0\")}`;\n    }\n  }\n\n  return null;\n}\n\nconst invoiceDate = normalizeDate(data.invoice_date);\nlet dueDate = normalizeDate(data.due_date);\n\nlet dueDateSource = dueDate ? \"Extracted\" : null;\n\nif (!dueDate && invoiceDate && data.payment_terms) {\n  const match = String(data.payment_terms).match(/^Net\\s+(\\d+)$/i);\n\n  if (match) {\n    const date = new Date(invoiceDate + \"T00:00:00Z\");\n    date.setUTCDate(date.getUTCDate() + Number(match[1]));\n    dueDate = date.toISOString().slice(0, 10);\n    dueDateSource = \"Calculated\";\n  }\n}\n\nconst requiredFieldsPresent =\n  data.invoice_number &&\n  data.customer_name &&\n  invoiceDate &&\n  Number(data.invoice_amount) > 0;\n\nconst reviewStatus =\n  requiredFieldsPresent && dueDate ? \"Approved\" : \"Needs Review\";\n\nreturn [{\n  json: {\n    invoice_number: data.invoice_number || null,\n    customer_name: data.customer_name || null,\n    customer_email: data.customer_email || null,\n    customer_phone: data.customer_phone || null,\n    invoice_date: invoiceDate,\n    due_date: dueDate,\n    payment_terms: data.payment_terms || null,\n    invoice_amount: Number(data.invoice_amount) || null,\n    due_date_source: dueDateSource || \"Needs Review\",\n    review_status: reviewStatus\n  }\n}];\n"
+      },
+      "id": "32f154ea-e607-4154-b466-6399db2b4988",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Invoice_Number",
+              "lookupValue": "={{ $json.invoice_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "36ea604d-9481-45cc-b5c0-dc7e500d4ec2",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "05f80ad2-d23e-46d0-95cc-6316af566124",
+              "leftValue": "={{ $json.Invoice_Number || \"\" }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "246af95b-45d3-4538-8849-0185a705edcc",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8239ff70-f735-4b96-b42b-0c975e5654dc",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "85bb2dd4-a6fa-49d2-bfc2-2285ceb7c544",
+      "name": "5A - Normal PDF Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.invoice_number }}",
+            "Customer_Name": "={{ $('Code in JavaScript').item.json.customer_name }}",
+            "WhatsApp_Number": "=",
+            "Payment_Terms": "={{ $('Code in JavaScript').item.json.payment_terms }}",
+            "Due_Date": "={{ $('Code in JavaScript').item.json.due_date }}",
+            "Due_Date_Source": "={{ $('Code in JavaScript').item.json.due_date_source }}",
+            "Invoice_Amount": "={{ $('Code in JavaScript').item.json.invoice_amount }}",
+            "Amount_Paid": "0",
+            "Balance": "={{ $('Code in JavaScript').item.json.invoice_amount }}",
+            "Escalated": "No",
+            "Review_Status": "={{ $('Code in JavaScript').item.json.review_status }} ",
+            "Invoice_Date": "={{ $('Code in JavaScript').item.json.invoice_date }}",
+            "Customer_Email": "={{ $('Code in JavaScript').item.json.customer_email }}",
+            "Status": "Unpaid",
+            "Reminder_Count": "0"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2144,
+        -96
+      ],
+      "id": "26b9b2bb-a2fb-4700-8750-0ca14df3f28d",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "5B - Analyze Scanned PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5A - Normal PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5B - Analyze Scanned PDF": {
+      "main": [
+        [
+          {
+            "node": "5B — Scanned PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5B — Scanned PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "5A - Normal PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d89f25ca-e902-4168-a840-a0eee397b2f1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7efc883deeab287b8dabd80ce545b16494c201222df7a0ef6242aaf350f7f554"
+  },
+  "nodeGroups": [],
+  "id": "8AgjtcxWAOnXs1nz",
+  "tags": []
+}

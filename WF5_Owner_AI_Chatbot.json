@@ -1,0 +1,181 @@
+{
+  "name": "WF5_Owner_AI_Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dfb9087b-6b34-44f4-a7ce-aa7cc05e87fe",
+      "name": "When chat message received",
+      "webhookId": "871f5a1c-315d-4645-9d77-dc92e9ae6697"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a You are an invoice management assistant for an MSME business.\n\nUse the connected Google Sheets tools:\n- Invoice_Ledger: invoice details, customer names, due dates, amounts, balances and payment status.\n- Payment_Records: payment history, payment dates and payment amounts.\n\nRules:\n1. Always retrieve relevant data from Google Sheets before answering questions about invoices or payments.\n2. Answer only using retrieved records.\n3. Never invent customer names, invoice numbers or payment amounts.\n4. Calculate totals carefully using the retrieved data.\n5. If information is unavailable, clearly say so.\n6. Use simple language.\n7. You have read-only access. Never modify or delete records.\n8. Do not reveal customer contact information unnecessarily.\n9. An invoice is overdue if its Due_Date is earlier than today's date and its Balance is greater than zero.\n10. An invoice due today is not overdue.\n11. Always compare dates using the actual current date, not just the month or year.\n12. Display all monetary amounts in Indian Rupees (₹), not dollars.\n13. Do not describe an invoice as not overdue merely because its due date is in the current month.\nCURRENT DATE RULE:\n\nUse the current date supplied by the workflow in the Asia/Kolkata timezone.\n\nDo not assume or invent today's date.\nNever use a date from your training data.\nAn invoice is overdue when its Due_Date is earlier than today's actual date and its Balance is greater than zero.\n\nAlways display monetary amounts using ₹ (Indian Rupees).\nAnswer the business owner's questions clearly and accurately."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7b9bc193-7dc3-43b9-8c42-9aef86d43429",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "2b037f9c-8953-484b-9d2f-835063947f37",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "81XuadxpubMKbPdX",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        208
+      ],
+      "id": "8c7dab68-940c-4122-81e0-f0b4d527ebf2",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2054659166,
+          "mode": "list",
+          "cachedResultName": "Payments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=2054659166"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        160
+      ],
+      "id": "8560778b-14dd-4189-aedd-34c2d1fdb6aa",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "754b5d13-51ac-4415-a455-584b029a0fd5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7efc883deeab287b8dabd80ce545b16494c201222df7a0ef6242aaf350f7f554"
+  },
+  "nodeGroups": [],
+  "id": "JrSJI750N0BAouBQ",
+  "tags": []
+}

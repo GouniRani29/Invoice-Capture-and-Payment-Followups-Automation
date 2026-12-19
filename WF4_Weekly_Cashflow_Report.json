@@ -1,0 +1,215 @@
+{
+  "name": "WF4_Weekly_Cashflow_Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3be30854-5591-4626-ac32-bc1f478aeedd",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2054659166,
+          "mode": "list",
+          "cachedResultName": "Payments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=2054659166"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4a4400f1-ad82-4a14-b119-77e869437ba1",
+      "name": "Get Payment Rows",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Get invoice records from Google Sheets\nconst invoices = $('Get Invoice Rows').all().map(item => item.json);\n\n// Get payment records from Google Sheets\nconst payments = $('Get Payment Rows').all().map(item => item.json);\n\n// Get today's date in India\nconst todayString = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'Asia/Kolkata',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit'\n}).format(new Date());\n\nconst today = new Date(todayString + 'T00:00:00');\n\n// Find Monday of the current week\nconst currentMonday = new Date(today);\nconst day = currentMonday.getDay();\ncurrentMonday.setDate(currentMonday.getDate() - ((day + 6) % 7));\n\n// Find Sunday of the current week\nconst currentSunday = new Date(currentMonday);\ncurrentSunday.setDate(currentSunday.getDate() + 6);\n\n// Find previous Monday and Sunday\nconst previousMonday = new Date(currentMonday);\npreviousMonday.setDate(previousMonday.getDate() - 7);\n\nconst previousSunday = new Date(currentMonday);\npreviousSunday.setDate(previousSunday.getDate() - 1);\n\n// Convert dates to YYYY-MM-DD\nfunction formatDate(date) {\n  return date.toISOString().slice(0, 10);\n}\n\nconst previousMondayStr = formatDate(previousMonday);\nconst previousSundayStr = formatDate(previousSunday);\nconst currentMondayStr = formatDate(currentMonday);\nconst currentSundayStr = formatDate(currentSunday);\n\n// Calculate collections received last week\nconst collectionsLastWeek = payments.reduce((total, payment) => {\n  const paymentDate = String(payment.Payment_Date || '').slice(0, 10);\n  const amount = Number(payment.Amount || 0);\n\n  if (\n    paymentDate >= previousMondayStr &&\n    paymentDate <= previousSundayStr\n  ) {\n    return total + amount;\n  }\n\n  return total;\n}, 0);\n\n// Calculate outstanding, overdue and due-this-week amounts\nlet totalOverdue = 0;\nlet overdueInvoiceCount = 0;\nlet dueThisWeek = 0;\nlet pendingInvoiceCount = 0;\n\nfor (const invoice of invoices) {\n  const balance = Math.max(\n    Number(invoice.Balance || 0),\n    0\n  );\n\n  const dueDate = String(invoice.Due_Date || '').slice(0, 10);\n\n  if (balance > 0) {\n    pendingInvoiceCount++;\n\n    if (dueDate && dueDate < todayString) {\n      totalOverdue += balance;\n      overdueInvoiceCount++;\n    }\n\n    if (\n      dueDate >= currentMondayStr &&\n      dueDate <= currentSundayStr\n    ) {\n      dueThisWeek += balance;\n    }\n  }\n}\n\n// Return weekly cash flow report\nreturn [\n  {\n    json: {\n      Report_Date: todayString,\n      Previous_Week_Start: previousMondayStr,\n      Previous_Week_End: previousSundayStr,\n      Current_Week_Start: currentMondayStr,\n      Current_Week_End: currentSundayStr,\n      Collections_Last_Week: collectionsLastWeek,\n      Amount_Due_This_Week: dueThisWeek,\n      Total_Overdue_Balance: totalOverdue,\n      Overdue_Invoice_Count: overdueInvoiceCount,\n      Pending_Invoice_Count: pendingInvoiceCount\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "09e337c0-7eb6-40da-ae74-08b37f321ca7",
+      "name": "Calculate_Cashflow_Statistics"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ad294e8e-60cc-4a3b-84d7-4ddbb3ca95be",
+      "name": "Get Invoice Rows",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst report = $input.first().json;\n\nconst html = `\n<html>\n<body style=\"font-family: Arial, sans-serif; color: #333;\">\n\n<h2>Weekly Cash Flow Report</h2>\n\n<p>Hello Business Owner,</p>\n\n<p>Here is your weekly financial summary.</p>\n\n<p>\n<strong>Report Date:</strong> ${report.Report_Date}<br>\n<strong>Previous Week:</strong>\n${report.Previous_Week_Start} to ${report.Previous_Week_End}\n</p>\n\n<table border=\"1\" cellpadding=\"10\"\nstyle=\"border-collapse: collapse; width: 100%;\">\n\n<tr>\n<th>Financial Metric</th>\n<th>Amount / Count</th>\n</tr>\n\n<tr>\n<td>Collections Last Week</td>\n<td>₹${report.Collections_Last_Week}</td>\n</tr>\n\n<tr>\n<td>Amount Due This Week</td>\n<td>₹${report.Amount_Due_This_Week}</td>\n</tr>\n\n<tr>\n<td>Total Overdue Balance</td>\n<td>₹${report.Total_Overdue_Balance}</td>\n</tr>\n\n<tr>\n<td>Overdue Invoice Count</td>\n<td>${report.Overdue_Invoice_Count}</td>\n</tr>\n\n<tr>\n<td>Pending Invoice Count</td>\n<td>${report.Pending_Invoice_Count}</td>\n</tr>\n\n</table>\n\n<p>Please review overdue invoices and follow up with customers.</p>\n\n<p>Regards,<br>Invoice Automation System</p>\n\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    ...report,\n    Email_Subject: 'Weekly Cash Flow Report',\n    Email_Body: html\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "2858f138-ad20-43d8-a311-5723ae46274b",
+      "name": "Generate_HTML_Report"
+    },
+    {
+      "parameters": {
+        "sendTo": "gounirani6@gmail.com",
+        "subject": "={{ $json.Email_Subject }}",
+        "message": "={{ $json.Email_Body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "313b0e9d-fcb9-4cd0-b0d3-f63fafd42aa8",
+      "name": "Send_Weekly_Cashflow_Report",
+      "webhookId": "fdf4e1a8-4fe3-4936-8345-a7fa4e50d708",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Invoice Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Payment Rows": {
+      "main": [
+        [
+          {
+            "node": "Calculate_Cashflow_Statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Invoice Rows": {
+      "main": [
+        [
+          {
+            "node": "Get Payment Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate_Cashflow_Statistics": {
+      "main": [
+        [
+          {
+            "node": "Generate_HTML_Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate_HTML_Report": {
+      "main": [
+        [
+          {
+            "node": "Send_Weekly_Cashflow_Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f14a2a9b-6d9b-4fc2-b41d-ad5661407725",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7efc883deeab287b8dabd80ce545b16494c201222df7a0ef6242aaf350f7f554"
+  },
+  "nodeGroups": [],
+  "id": "Tqc9actjqwuiLhfe",
+  "tags": []
+}

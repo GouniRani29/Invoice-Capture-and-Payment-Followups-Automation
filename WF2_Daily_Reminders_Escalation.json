@@ -1,0 +1,1831 @@
+{
+  "name": "WF2_Daily_Reminders_Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "6e1aa138-0db3-4c4c-a900-30af8ddba878",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "id": "7be2c626-8cb6-4d51-b906-ce8d28a2176c",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst today = new Date();\ntoday.setUTCHours(0, 0, 0, 0);\n\nreturn $input.all().map(item => {\n  const invoice = item.json;\n\n  const invoiceAmount = Number(invoice.Invoice_Amount || 0);\n  const amountPaid = Number(invoice.Amount_Paid || 0);\n\n  const balance = Math.max(0, invoiceAmount - amountPaid);\n\n  let daysUntilDue = null;\n\n  if (invoice.Due_Date) {\n    const dueDate = new Date(invoice.Due_Date + \"T00:00:00Z\");\n\n    if (!isNaN(dueDate.getTime())) {\n      daysUntilDue = Math.round(\n        (dueDate - today) / 86400000\n      );\n    }\n  }\n\n  return {\n    json: {\n      ...invoice,\n      Balance: balance,\n      Days_Until_Due: daysUntilDue\n    }\n  };\n});\n"
+      },
+      "id": "d4373fae-c4e9-402a-ab1b-9dceb2311687",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b4c47995-6a1e-45cf-acb4-dbc32f268a07",
+              "leftValue": "={{ $json.Balance }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "0c73c324-d160-4472-aa16-5641aafa00b3",
+              "leftValue": "={{ $json.Review_Status }}",
+              "rightValue": "Approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "0e85c162-9a39-405e-b834-ed45986dfef2",
+              "leftValue": "={{ $json.Days_Until_Due }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "daa27f55-d57c-4a15-8349-51fec77ac561",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.Days_Until_Due }}",
+                    "rightValue": 3,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "2ad5603f-5726-4d7b-9514-d21657d6c9d4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "3_Days_Before"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2d78dee3-b963-405d-af10-2173401457c6",
+                    "leftValue": "={{ $json.Days_Until_Due }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Due_Today"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7819d08f-a21e-4445-9bf3-e53a3add012a",
+                    "leftValue": "={{ $json.Days_Until_Due }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Due_Before"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ba1a2b7b-704d-49a5-85c8-d6886d10b528",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1568,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7decfbb7-7527-4a17-8e2f-efd3cd114557",
+              "leftValue": "={{ $json.Balance }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "4e23ee64-3c80-4fb4-a11e-9f2be74ebf5c",
+              "leftValue": "={{ $json.Review_Status }}",
+              "rightValue": "Approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "6fbb22ae-de8e-497d-8605-e5577b34fd12",
+              "leftValue": "={{ $json.Days_Until_Due  }}",
+              "rightValue": -15,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "11d614dd-1f8c-4ca0-b1e3-d618a55eabe3",
+              "leftValue": "={{ $json.Escalated }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "ae8a3620-a5b1-466c-90ad-3843fc380220",
+      "name": "IF_Admin_Escalation"
+    },
+    {
+      "parameters": {
+        "sendTo": "gounirani6@gmail.com",
+        "subject": "=URGENT: Payment Overdue - {{ $('Code in JavaScript').item.json.Invoice_Number }}",
+        "message": "= Dear Administrator,  An invoice requires your attention.  **Invoice Details**  - Invoice Number: {{ $('Code in JavaScript').item.json.Invoice_Number }} - Customer Name: {{ $('Code in JavaScript').item.json.Customer_Name }} - Customer Email: {{ $('Code in JavaScript').item.json.Customer_Email }} - Invoice Amount: ₹{{ $('Code in JavaScript').item.json.Invoice_Amount }} - Amount Paid: ₹{{ $('Code in JavaScript').item.json.Amount_Paid }}- Outstanding Balance: ₹{{ $('Code in JavaScript').item.json.Balance }} - Due Date: {{ $('Code in JavaScript').item.json.Due_Date }} - Days Overdue: {{ Math.max(0, -$('Code in JavaScript').item.json.Days_Until_Due) }}  Please follow up with the customer and take the necessary action.  This is an automated escalation notification.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "3f1b51d4-33e8-4ebd-bd9a-9045f41f64d1",
+      "name": "Send a message1",
+      "webhookId": "6eb69fff-518b-43ed-b92c-8bbd0b0e4eb4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Escalated": "Yes"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "aafbb1bb-2c7f-4545-b7f8-d6432dcb1f6d",
+      "name": "Update row in sheet1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "08733cb0-5428-4d89-977d-a0ab3395623e",
+              "leftValue": "={{ Number($json.Days_Until_Due) }}",
+              "rightValue": -15,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        112
+      ],
+      "id": "f188a6f8-981b-4328-911c-18414c4aff5b",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Customer_Email }}",
+        "subject": "=Payment Reminder – Overdue Invoice {{ $json.Invoice_Number }}",
+        "message": "=Dear {{ $json.Customer_Name }},  This is a friendly reminder that payment for the following invoice is overdue.  **Invoice Details**  - Invoice Number: {{ $json.Invoice_Number }} - Invoice Amount: ₹{{ $json.Invoice_Amount }} - Amount Paid: ₹{{ $json.Amount_Paid }} - Outstanding Balance: ₹{{ $json.Balance }} - Due Date: {{ $json.Due_Date }} - Days Overdue: {{ Math.abs(Number($json.Days_Until_Due)) }} days  Our records indicate that the outstanding payment has not yet been received.  Kindly arrange the payment at your earliest convenience. If you have already made the payment, please disregard this reminder and share the payment reference with us.  Thank you for your cooperation.  Regards, Accounts Receivable Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        288
+      ],
+      "id": "f97aa0a9-53d1-47e7-9fad-9d5a7ba116d1",
+      "name": "Send a message2",
+      "webhookId": "137aef1f-dda9-4077-9c87-34844019771a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "gounirani6@gmail.com",
+        "subject": "=Admin Alert – Invoice {{ $json.Invoice_Number }} Overdue",
+        "message": "=Hello Admin,  This is an automated alert regarding a significantly overdue invoice.  Invoice Details: - Invoice Number: {{ $json.Invoice_Number }} - Customer Name: {{ $json.Customer_Name }} - Customer Email: {{ $json.Customer_Email }} - Invoice Amount: ₹{{ $json.Invoice_Amount }} - Amount Paid: ₹{{ $json.Amount_Paid }} - Outstanding Balance: ₹{{ $json.Balance }} - Due Date: {{ $json.Due_Date }} - Days Overdue: {{ Math.abs(Number($json.Days_Until_Due)) }}  This invoice has been overdue for more than 15 days.  Please review this account and take the necessary follow-up action.  Regards, Invoice Automation System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        112
+      ],
+      "id": "843097af-4bc8-4507-9a5f-4758a14c8698",
+      "name": "Send a message3",
+      "webhookId": "24f6e5c2-120f-4c99-97ad-9fbbc46ea334",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 663004543,
+          "mode": "list",
+          "cachedResultName": "Reminder_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=663004543"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $json.Invoice_Number }}",
+            "Reminder_Date": "={{ $now.toISODate() }}",
+            "Channel": "Admin Email"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Date",
+              "displayName": "Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2304,
+        208
+      ],
+      "id": "d4421166-08fb-44da-8d8b-b9f62865b9ac",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Status": "Overdue",
+            "Escalated": "Yes",
+            "Last_Reminder_Date": "={{ $now.toISODate() }}"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2528,
+        208
+      ],
+      "id": "aa903127-2abf-4e5a-9217-d867ae2a8665",
+      "name": "Update row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 663004543,
+          "mode": "list",
+          "cachedResultName": "Reminder_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=663004543"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $json.Invoice_Number }}",
+            "Reminder_Date": "={{ $now.toISODate() }}",
+            "Channel": "Email"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Date",
+              "displayName": "Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2288,
+        336
+      ],
+      "id": "b1793be1-14de-4305-a6e4-67a4a21ca047",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Reminder_Count": "={{ Number($('Code in JavaScript').item.json.Reminder_Count || 0) + 1 }}",
+            "Last_Reminder_Date": "={{ $now.toISODate() }}"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2512,
+        336
+      ],
+      "id": "6eb976c7-e352-4b98-b7f5-6ddf5f8ed9f8",
+      "name": "Update row in sheet3",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "gounirani6@gmail.com",
+        "subject": "=Payment Due Today – Invoice {{ $json.Invoice_Number }}",
+        "message": "=Dear {{ $json.Customer_Name }},  This is a reminder that payment for your invoice is due today.  Invoice Number: {{ $json.Invoice_Number }} Invoice Amount: ₹{{ $json.Invoice_Amount }} Outstanding Balance: ₹{{ $json.Balance }} Due Date: {{ $json.Due_Date }}  Kindly arrange the payment today.  If you have already paid, please ignore this reminder.  Regards, Accounts Receivable Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        -32
+      ],
+      "id": "e2b161b5-1776-4af7-9516-1f3cd0c4af78",
+      "name": "Send a message4",
+      "webhookId": "b9b98a02-1bf2-497f-b1de-e4b1d979b5d8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Kjs2CEBKWS6iJ7OX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 663004543,
+          "mode": "list",
+          "cachedResultName": "Reminder_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=663004543"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Channel": "Email",
+            "Reminder_Date": "={{ $now.toISODate() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Date",
+              "displayName": "Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2224,
+        -64
+      ],
+      "id": "508f6095-74b6-44ab-ac70-aea34dc784ec",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Reminder_Count": "={{ Number($('Code in JavaScript').item.json.Reminder_Count || 0) + 1 }}",
+            "Last_Reminder_Date": "={{ $now.toISODate() }}"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2448,
+        -32
+      ],
+      "id": "38037a8e-b0db-448d-be59-416c59d0bc91",
+      "name": "Update row in sheet4",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 663004543,
+          "mode": "list",
+          "cachedResultName": "Reminder_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=663004543"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Reminder_Date": "={{ $now.toISODate() }}",
+            "Channel": "Email"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder_Date",
+              "displayName": "Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2e7b87ef-15cc-47a0-8892-9aff072ea891",
+      "name": "Append row in sheet3",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        -176
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc",
+          "mode": "list",
+          "cachedResultName": "Invoice_Automation_Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Invoice_Ledger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bvmlUizl56lZL_6visgNESGH4CNIQg05zSFF0hJXvqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice_Number": "={{ $('Code in JavaScript').item.json.Invoice_Number }}",
+            "Reminder_Count": "={{ Number($('Code in JavaScript').item.json.Reminder_Count || 0) + 1 }}",
+            "Last_Reminder_Date": "={{ $now.toISODate() }}"
+          },
+          "matchingColumns": [
+            "Invoice_Number"
+          ],
+          "schema": [
+            {
+              "id": "Invoice_Number",
+              "displayName": "Invoice_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Email",
+              "displayName": "Customer_Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp_Number",
+              "displayName": "WhatsApp_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Date",
+              "displayName": "Invoice_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment_Terms",
+              "displayName": "Payment_Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date",
+              "displayName": "Due_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due_Date_Source",
+              "displayName": "Due_Date_Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Balance",
+              "displayName": "Balance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminder_Count",
+              "displayName": "Reminder_Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Reminder_Date",
+              "displayName": "Last_Reminder_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Review_Status",
+              "displayName": "Review_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2112,
+        -224
+      ],
+      "id": "f222d04a-402e-4f01-97a5-303bc69ecd81",
+      "name": "Update row in sheet5",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bdO0DmRuDTJCIHvY",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "IF_Admin_Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF_Admin_Escalation": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message3": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message4": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet3": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "5b4a9265-225a-48fb-85b7-57bfc83b775c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7efc883deeab287b8dabd80ce545b16494c201222df7a0ef6242aaf350f7f554"
+  },
+  "nodeGroups": [],
+  "id": "9oynlCnKzNvZTGzP",
+  "tags": []
+}
